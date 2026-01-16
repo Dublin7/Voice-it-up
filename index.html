@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voice It Up</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3204/3204996.png">
+  <meta name="theme-color" content="#FDF6E3">
+  
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;700;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* ... YOUR ORIGINAL STYLES REMAINED UNCHANGED ... */
+    :root {
+      --bg-primary: #FDF6E3;
+      --bg-secondary: #FFF8DC;
+      --text-primary: #2D1B00;
+      --text-secondary: #5C4A32;
+      --accent: #E85D04;
+      --accent-hover: #D64A00;
+      --accent-soft: #FFBA85;
+      --card-bg: #FFFFFF;
+      --border: #E8DCC8;
+      --success: #38A169;
+      --error: #E53E3E;
+      --overlay: rgba(0,0,0,0.5);
+    }
+    .dark {
+      --bg-primary: #1A1612;
+      --bg-secondary: #2D2520;
+      --text-primary: #FDF6E3;
+      --text-secondary: #C4B89A;
+      --accent: #FF7B29;
+      --accent-hover: #FF9248;
+      --accent-soft: #4A3728;
+      --card-bg: #252019;
+      --border: #3D342A;
+      --success: #68D391;
+      --error: #FC8181;
+      --overlay: rgba(0,0,0,0.7);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; padding: 20px; transition: background 0.3s, color 0.3s; }
+    .container { max-width: 600px; margin: 0 auto; padding-bottom: 80px;}
+    header { text-align: center; margin-bottom: 32px; padding-top: 20px; }
+    h1 { font-family: 'Fraunces', serif; font-size: clamp(2.5rem, 8vw, 3.5rem); font-weight: 900; color: var(--accent); line-height: 1.1; margin-bottom: 8px; letter-spacing: -0.02em; }
+    .subtitle { font-size: 1.1rem; color: var(--text-secondary); font-weight: 500; }
+    .card { background: var(--card-bg); border-radius: 24px; padding: 28px; box-shadow: 0 4px 24px rgba(0,0,0,0.06); border: 1px solid var(--border); }
+    
+    /* Text Preview */
+    .text-preview-box { background: var(--bg-secondary); border: 2px dashed var(--border); border-radius: 16px; padding: 24px; margin-bottom: 24px; cursor: pointer; transition: all 0.2s; min-height: 100px; display: flex; align-items: center; justify-content: center; }
+    .text-preview-box:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .text-preview-box.has-text { align-items: flex-start; justify-content: flex-start; }
+    .text-placeholder { display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--text-secondary); }
+    .text-placeholder svg { width: 48px; height: 48px; opacity: 0.5; }
+    .text-preview-content { font-size: 1rem; line-height: 1.6; color: var(--text-primary); max-height: 120px; overflow: hidden; position: relative; width: 100%; }
+    
+    /* Voice Selection */
+    .section-label { font-weight: 600; margin-bottom: 14px; color: var(--text-primary); font-size: 0.95rem; }
+    .voice-selector { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 24px; max-height: 200px; overflow-y: auto; }
+    .voice-option { position: relative; }
+    .voice-option input { position: absolute; opacity: 0; pointer-events: none; }
+    .voice-option label { display: flex; flex-direction: column; align-items: center; padding: 12px 8px; background: var(--bg-secondary); border: 2px solid var(--border); border-radius: 14px; cursor: pointer; transition: all 0.2s; text-align: center; height: 100%; }
+    .voice-option input:checked + label { border-color: var(--accent); background: var(--accent-soft); }
+    .voice-emoji { font-size: 1.6rem; margin-bottom: 4px; }
+    .voice-name { font-size: 0.8rem; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%; }
+    .voice-lang { font-size: 0.65rem; color: var(--text-secondary); }
+
+    /* Controls */
+    .controls-group { display: flex; gap: 10px; }
+    .generate-btn { flex: 2; padding: 18px 32px; font-size: 1.1rem; font-weight: 700; font-family: 'Fraunces', serif; background: var(--accent); color: white; border: none; border-radius: 16px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .generate-btn:hover { background: var(--accent-hover); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(232, 93, 4, 0.3); }
+    .stop-btn { flex: 1; background: var(--bg-secondary); border: 2px solid var(--border); color: var(--text-primary); border-radius: 16px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .stop-btn:hover { background: var(--error); color: white; border-color: var(--error); }
+
+    /* Modal Logic same as before */
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--overlay); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 1000; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; }
+    .modal-overlay.active { opacity: 1; visibility: visible; }
+    .modal { background: var(--card-bg); border-radius: 24px; width: 100%; max-width: 500px; display: flex; flex-direction: column; }
+    .modal-body { padding: 24px; }
+    textarea { width: 100%; min-height: 200px; padding: 16px; font-size: 16px; border: 2px solid var(--border); border-radius: 16px; background: var(--bg-secondary); color: var(--text-primary); resize: vertical; }
+    .btn { padding: 14px 24px; border-radius: 14px; cursor: pointer; font-weight: 600; }
+    .btn-primary { background: var(--accent); color: white; border: none; float: right; margin-top: 10px;}
+    
+    .blob { position: fixed; border-radius: 50%; filter: blur(80px); opacity: 0.4; pointer-events: none; z-index: -1; }
+    .blob-1 { width: 300px; height: 300px; background: var(--accent); top: -100px; right: -100px; }
+  </style>
+</head>
+<body>
+  <div class="blob blob-1"></div>
+
+  <div class="container">
+    <header>
+      <h1>Voice It Up 🔊</h1>
+      <p class="subtitle">Turn your text into speech</p>
+    </header>
+
+    <div class="card">
+      <div class="text-preview-box" id="textPreviewBox" onclick="openModal()">
+        <div class="text-placeholder" id="textPlaceholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Tap to enter text</span>
+        </div>
+        <div id="textPreviewWrapper" style="display: none; width: 100%;">
+          <div class="text-preview-content" id="textPreviewContent"></div>
+          <div style="font-size: 0.8rem; color: var(--accent); margin-top: 8px;">Tap to edit</div>
+        </div>
+      </div>
+
+      <div class="section-label">Pick a voice (System Voices)</div>
+      <div class="voice-selector" id="voiceList">
+        <div style="padding: 20px; text-align: center; grid-column: 1/-1; color: var(--text-secondary);">Loading voices...</div>
+      </div>
+
+      <div class="controls-group">
+        <button class="generate-btn" id="speakBtn" onclick="speakText()">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+          Speak
+        </button>
+        <button class="stop-btn" onclick="stopText()">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="6" y="6" width="12" height="12"></rect></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <div class="modal-body">
+        <textarea id="textInput" placeholder="Type here..."></textarea>
+        <button class="btn btn-primary" onclick="confirmText()">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 1. PWA Service Worker Registration
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then(reg => console.log('PWA Service Worker registered'))
+          .catch(err => console.log('PWA Registration failed', err));
+      });
+    }
+
+    // 2. Dark Mode
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark');
+
+    // 3. Variables
+    let savedText = '';
+    let synth = window.speechSynthesis;
+    let voices = [];
+
+    // 4. Populate Voices (Native Browser Voices)
+    function populateVoices() {
+      voices = synth.getVoices();
+      const voiceList = document.getElementById('voiceList');
+      voiceList.innerHTML = '';
+
+      if(voices.length === 0) return;
+
+      voices.forEach((voice, index) => {
+        // Filter for high quality or local if possible, or just list all
+        const div = document.createElement('div');
+        div.className = 'voice-option';
+        const isChecked = index === 0 ? 'checked' : '';
+        
+        // Random emojis based on name length just for fun visual variety
+        const emojis = ['🧑', '👩', '🤖', '🧔', '👵', '🧒']; 
+        const emoji = emojis[index % emojis.length];
+
+        div.innerHTML = `
+          <input type="radio" name="voice" id="v${index}" value="${index}" ${isChecked}>
+          <label for="v${index}">
+            <span class="voice-emoji">${emoji}</span>
+            <span class="voice-name" title="${voice.name}">${voice.name.replace('Microsoft', '').replace('Google', '')}</span>
+            <span class="voice-lang">${voice.lang}</span>
+          </label>
+        `;
+        voiceList.appendChild(div);
+      });
+    }
+
+    populateVoices();
+    if (speechSynthesis.onvoiceschanged !== undefined) {
+      speechSynthesis.onvoiceschanged = populateVoices;
+    }
+
+    // 5. Speech Logic
+    function speakText() {
+      if (synth.speaking) {
+        console.error('speechSynthesis.speaking');
+        return;
+      }
+      if (savedText !== '') {
+        const speakText = new SpeechSynthesisUtterance(savedText);
+        
+        speakText.onend = e => { console.log('Done speaking'); };
+        speakText.onerror = e => { console.error('Something went wrong'); };
+        
+        const selectedOption = document.querySelector('input[name="voice"]:checked');
+        if(selectedOption) {
+          const selectedVoice = voices[selectedOption.value];
+          speakText.voice = selectedVoice;
+        }
+
+        // Pitch/Rate defaults
+        speakText.rate = 1;
+        speakText.pitch = 1;
+
+        synth.speak(speakText);
+      } else {
+        openModal();
+      }
+    }
+
+    function stopText() {
+      if(synth.speaking) synth.cancel();
+    }
+
+    // 6. UI Logic (Modal & Preview)
+    const modal = document.getElementById('modalOverlay');
+    const input = document.getElementById('textInput');
+
+    function openModal() {
+      input.value = savedText;
+      modal.classList.add('active');
+      input.focus();
+    }
+    
+    function confirmText() {
+      savedText = input.value.trim();
+      
+      const previewBox = document.getElementById('textPreviewBox');
+      const placeholder = document.getElementById('textPlaceholder');
+      const wrapper = document.getElementById('textPreviewWrapper');
+      const content = document.getElementById('textPreviewContent');
+
+      if (savedText) {
+        placeholder.style.display = 'none';
+        wrapper.style.display = 'block';
+        content.textContent = savedText;
+        previewBox.classList.add('has-text');
+      } else {
+        placeholder.style.display = 'flex';
+        wrapper.style.display = 'none';
+        previewBox.classList.remove('has-text');
+      }
+      
+      modal.classList.remove('active');
+    }
+
+    // Close modal on click outside
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.classList.remove('active');
+    });
+  </script>
+</body>
+</html>
